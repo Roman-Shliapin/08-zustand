@@ -1,13 +1,12 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import toast, { Toaster } from 'react-hot-toast';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useDebounce } from 'use-debounce';
 
 import { fetchNotes } from '@/lib/api';
-import Modal from '@/components/Modal/Modal';
-import NoteForm from '@/components/NoteForm/NoteForm';
 import NoteList from '@/components/NoteList/NoteList';
 import Loading from '@/components/Loading/Loading';
 import Pagination from '@/components/Pagination/Pagination';
@@ -26,7 +25,6 @@ export default function NotesClient({ initialPage, initialSearch, tag }: NotesCl
   const [page, setPage] = useState(initialPage);
   const [search, setSearch] = useState(initialSearch);
   const [debouncedSearch] = useDebounce(search, 500);
-  const [isModalOpen, setIsModalOpen] = useState(false);
 
   const handleSearchChange = (value: string) => {
     setSearch(value);
@@ -62,9 +60,9 @@ export default function NotesClient({ initialPage, initialSearch, tag }: NotesCl
         {data && data.totalPages > 1 && (
           <Pagination pageCount={data.totalPages} currentPage={page} onPageChange={setPage} />
         )}
-        <button type="button" className={css.button} onClick={() => setIsModalOpen(true)}>
+        <Link className={css.button} href="/notes/action/create">
           Create note +
-        </button>
+        </Link>
       </header>
 
       <div className={css.content}>
@@ -78,12 +76,6 @@ export default function NotesClient({ initialPage, initialSearch, tag }: NotesCl
       </div>
 
       <Toaster position="top-center" reverseOrder={false} />
-
-      {isModalOpen && (
-        <Modal onClose={() => setIsModalOpen(false)}>
-          <NoteForm onCancel={() => setIsModalOpen(false)} />
-        </Modal>
-      )}
     </div>
   );
 }

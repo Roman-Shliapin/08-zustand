@@ -1,4 +1,5 @@
 import { HydrationBoundary, QueryClient, dehydrate } from '@tanstack/react-query';
+import type { Metadata } from 'next';
 
 import { fetchNotes } from '@/lib/api';
 import type { NoteTag } from '@/types/note';
@@ -14,6 +15,30 @@ interface FilteredNotesPageProps {
 
 function parseSearchParam(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;
+}
+
+export async function generateMetadata({ params }: FilteredNotesPageProps): Promise<Metadata> {
+  const resolvedParams = await params;
+
+  const tagSegment = resolvedParams.slug?.[0] ?? 'all';
+  const tagLabel = tagSegment === 'all' ? 'All' : tagSegment;
+
+  const title = `NoteHub — ${tagLabel} notes`;
+  const description = `Notes list filtered by: ${tagLabel}.`;
+
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
+  const url = `${siteUrl}/notes/filter/${resolvedParams.slug?.join('/') ?? 'all'}`;
+
+  return {
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      url,
+      images: ['https://ac.goit.global/fullstack/react/notehub-og-meta.jpg'],
+    },
+  };
 }
 
 export default async function FilteredNotesPage({ params, searchParams }: FilteredNotesPageProps) {

@@ -1,28 +1,13 @@
 'use client';
 
-import { Formik, ErrorMessage, useFormikContext } from 'formik';
-import type { NoteTag } from '../../types/note';
-import css from './NoteForm.module.css';
-import * as Yup from 'yup';
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { createNote } from '@/lib/api';
+import { useNoteStore } from '@/lib/store/noteStore';
 import toast from 'react-hot-toast';
-import { useRef } from 'react';
-
-const validationSchema = Yup.object({
-  title: Yup.string()
-    .min(3, 'Title must be at least 3 characters')
-    .max(50, 'Title must be at most 50 characters')
-    .required('Title is required'),
-  content: Yup.string().max(500, 'Content must be at most 500 characters'),
-  tag: Yup.string()
-    .oneOf(['Todo', 'Work', 'Personal', 'Meeting', 'Shopping'], 'Invalid tag')
-    .required('Tag is required'),
-});
-
-interface NoteFormProps {
-  onCancel: () => void;
-}
+import type { NoteTag } from '../../types/note';
+import css from './NoteForm.module.css';
 
 interface FormValues {
   title: string;
@@ -30,12 +15,87 @@ interface FormValues {
   tag: NoteTag;
 }
 
-function NoteFormInner({ onCancel }: NoteFormProps) {
-  const { handleChange, handleBlur, handleSubmit, isSubmitting, values } =
-    useFormikContext<FormValues>();
+type FormErrors = Partial<Record<keyof FormValues, string>>;
+
+const allowedTags: NoteTag[] = ['Todo', 'Work', 'Personal', 'Meeting', 'Shopping'];
+
+function validate(values: FormValues): FormErrors {
+  const errors: FormErrors = {};
+
+  const title = values.title.trim();
+  if (!title) {
+    errors.title = 'Title is required';
+  } else if (title.length < 3) {
+    errors.title = 'Title must be at least 3 characters';
+  } else if (title.length > 50) {
+    errors.title = 'Title must be at most 50 characters';
+  }
+
+  const content = values.content.trim();
+  if (content.length > 500) {
+    errors.content = 'Content must be at most 500 characters';
+  }
+
+  if (!values.tag || !allowedTags.includes(values.tag)) {
+    errors.tag = 'Invalid tag';
+  }
+
+  return errors;
+}
+
+function NoteForm() {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const draft = useNoteStore((state) => state.draft);
+  const setDraft = useNoteStore((state) => state.setDraft);
+  const clearDraft = useNoteStore((state) => state.clearDraft);
+  const [errors, setErrors] = useState<FormErrors>({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const createMutation = useMutation({
+    mutationFn: createNote,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['notes'] });
+      toast.success('Note created successfully');
+      clearDraft();
+      router.back();
+    },
+    onError: () => {
+      toast.error('Failed to create note');
+    },
+  });
+
+  const createNoteAction = async (formData: FormData) => {
+    setIsSubmitting(true);
+    setErrors({});
+
+    const rawTag = String(formData.get('tag') ?? 'Todo') as NoteTag;
+    const values: FormValues = {
+      title: String(formData.get('title') ?? ''),
+      content: String(formData.get('content') ?? ''),
+      tag: rawTag,
+    };
+
+    const nextErrors = validate(values);
+    if (Object.keys(nextErrors).length > 0) {
+      setErrors(nextErrors);
+      setIsSubmitting(false);
+      return;
+    }
+
+    try {
+      await createMutation.mutateAsync(values);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleCancel = () => {
+    router.back();
+  };
 
   return (
-    <form className={css.form} onSubmit={handleSubmit}>
+    <form className={css.form}>
       <div className={css.formGroup}>
         <label htmlFor="title">Title</label>
         <input
@@ -43,11 +103,13 @@ function NoteFormInner({ onCancel }: NoteFormProps) {
           type="text"
           name="title"
           className={css.input}
-          value={values.title}
-          onChange={handleChange}
-          onBlur={handleBlur}
+          value={draft.title}
+          onChange={(e) => setDraft({ title: e.target.value })}
+          minLength={3}
+          maxLength={50}
+          required
         />
-        <ErrorMessage name="title" component="span" className={css.error} />
+        {errors.title && <span className={css.error}>{errors.title}</span>}
       </div>
 
       <div className={css.formGroup}>
@@ -57,11 +119,11 @@ function NoteFormInner({ onCancel }: NoteFormProps) {
           name="content"
           rows={8}
           className={css.textarea}
-          value={values.content}
-          onChange={handleChange}
-          onBlur={handleBlur}
+          value={draft.content}
+          onChange={(e) => setDraft({ content: e.target.value })}
+          maxLength={500}
         />
-        <ErrorMessage name="content" component="span" className={css.error} />
+        {errors.content && <span className={css.error}>{errors.content}</span>}
       </div>
 
       <div className={css.formGroup}>
@@ -70,9 +132,9 @@ function NoteFormInner({ onCancel }: NoteFormProps) {
           id="tag"
           name="tag"
           className={css.select}
-          value={values.tag}
-          onChange={handleChange}
-          onBlur={handleBlur}
+          value={draft.tag}
+          onChange={(e) => setDraft({ tag: e.target.value as NoteTag })}
+          required
         >
           <option value="Todo">Todo</option>
           <option value="Work">Work</option>
@@ -80,59 +142,23 @@ function NoteFormInner({ onCancel }: NoteFormProps) {
           <option value="Meeting">Meeting</option>
           <option value="Shopping">Shopping</option>
         </select>
-        <ErrorMessage name="tag" component="span" className={css.error} />
+        {errors.tag && <span className={css.error}>{errors.tag}</span>}
       </div>
 
       <div className={css.actions}>
-        <button type="button" className={css.cancelButton} onClick={onCancel}>
+        <button type="button" className={css.cancelButton} onClick={handleCancel}>
           Cancel
         </button>
-        <button type="submit" className={css.submitButton} disabled={isSubmitting}>
+        <button
+          type="submit"
+          className={css.submitButton}
+          formAction={createNoteAction}
+          disabled={isSubmitting || createMutation.isPending}
+        >
           Create note
         </button>
       </div>
     </form>
-  );
-}
-
-function NoteForm({ onCancel }: NoteFormProps) {
-  const queryClient = useQueryClient();
-  const setSubmittingRef = useRef<((isSubmitting: boolean) => void) | null>(null);
-
-  const createMutation = useMutation({
-    mutationFn: createNote,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['notes'] });
-      toast.success('Note created successfully');
-      if (setSubmittingRef.current) {
-        setSubmittingRef.current(false);
-      }
-      onCancel();
-    },
-    onError: () => {
-      toast.error('Failed to create note');
-      if (setSubmittingRef.current) {
-        setSubmittingRef.current(false);
-      }
-    },
-  });
-
-  return (
-    <Formik
-      initialValues={{
-        title: '',
-        content: '',
-        tag: 'Todo' as NoteTag,
-      }}
-      validationSchema={validationSchema}
-      validateOnMount={true}
-      onSubmit={(values, { setSubmitting }) => {
-        setSubmittingRef.current = setSubmitting;
-        createMutation.mutate(values);
-      }}
-    >
-      <NoteFormInner onCancel={onCancel} />
-    </Formik>
   );
 }
 

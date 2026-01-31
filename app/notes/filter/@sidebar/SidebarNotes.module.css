@@ -8,40 +8,39 @@
   margin-bottom: 16px;
 }
 
-.menuLink {
-  text-decoration: none;
-  color: white;
-  font-size: 16px;
-  display: block;
-  padding: 8px 16px;
-  transition: background-color 0.3s ease;
-}
-
-.menuLink:hover {
-  background-color: #444;
-  color: #ddd;
-}
-
-/* Added styling (without modifying existing rules) */
 .menuItem:last-child {
   margin-bottom: 0;
 }
 
+/* Light theme (default) */
 .menuLink {
+  text-decoration: none;
+  color: #111;
+  font-size: 16px;
+  display: block;
+  padding: 8px 16px;
+  transition:
+    background-color 0.3s ease,
+    box-shadow 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease;
+
   border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  background: rgba(0, 0, 0, 0.03);
   line-height: 1.25;
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06), 0 10px 24px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.5), 0 10px 24px rgba(0, 0, 0, 0.12);
 }
 
 .menuLink:hover {
-  border-color: rgba(255, 255, 255, 0.2);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08), 0 14px 30px rgba(0, 0, 0, 0.35);
+  background-color: rgba(0, 0, 0, 0.06);
+  color: #0b0b0b;
+  border-color: rgba(0, 0, 0, 0.18);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.6), 0 14px 30px rgba(0, 0, 0, 0.16);
 }
 
 .menuLink:focus-visible {
-  outline: 2px solid rgba(255, 255, 255, 0.7);
+  outline: 2px solid rgba(0, 0, 0, 0.6);
   outline-offset: 2px;
 }
 
@@ -62,8 +61,41 @@
 :global([data-active-tag='Personal']) .menuLink[href='/notes/filter/Personal'],
 :global([data-active-tag='Meeting']) .menuLink[href='/notes/filter/Meeting'],
 :global([data-active-tag='Shopping']) .menuLink[href='/notes/filter/Shopping'] {
-  background: rgba(255, 255, 255, 0.14);
-  border-color: rgba(255, 255, 255, 0.28);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.1), 0 16px 34px rgba(0, 0, 0, 0.45);
+  background: rgba(0, 0, 0, 0.08);
+  border-color: rgba(0, 0, 0, 0.22);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.7), 0 16px 34px rgba(0, 0, 0, 0.18);
 }
+
+/* Dark theme overrides */
+@media (prefers-color-scheme: dark) {
+  .menuLink {
+    color: white;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.04);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06), 0 10px 24px rgba(0, 0, 0, 0.25);
+  }
+
+  .menuLink:hover {
+    background-color: #444;
+    color: #ddd;
+    border-color: rgba(255, 255, 255, 0.2);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08), 0 14px 30px rgba(0, 0, 0, 0.35);
+  }
+
+  .menuLink:focus-visible {
+    outline: 2px solid rgba(255, 255, 255, 0.7);
+  }
+
+  :global([data-active-tag='all']) .menuLink[href='/notes/filter/all'],
+  :global([data-active-tag='Todo']) .menuLink[href='/notes/filter/Todo'],
+  :global([data-active-tag='Work']) .menuLink[href='/notes/filter/Work'],
+  :global([data-active-tag='Personal']) .menuLink[href='/notes/filter/Personal'],
+  :global([data-active-tag='Meeting']) .menuLink[href='/notes/filter/Meeting'],
+  :global([data-active-tag='Shopping']) .menuLink[href='/notes/filter/Shopping'] {
+    background: rgba(255, 255, 255, 0.14);
+    border-color: rgba(255, 255, 255, 0.28);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.1), 0 16px 34px rgba(0, 0, 0, 0.45);
+  }
+}
+
 
